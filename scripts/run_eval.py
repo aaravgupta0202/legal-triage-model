@@ -55,7 +55,7 @@ class HFBackend:
 
         self.tok = AutoTokenizer.from_pretrained(model)
         # T4 (Kaggle) has no native bf16: use fp16 there
-        dtype = torch.bfloat16 if torch.cuda.is_available() and torch.cuda.is_bf16_supported() else torch.float16
+        dtype = torch.bfloat16 if torch.cuda.is_available() and torch.cuda.get_device_capability()[0] >= 8 else torch.float16
         try:
             self.model = AutoModelForCausalLM.from_pretrained(model, torch_dtype=dtype, device_map="auto")
         except (ValueError, KeyError):  # e.g. multimodal Gemma 3 checkpoints
