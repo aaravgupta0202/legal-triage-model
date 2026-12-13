@@ -121,7 +121,8 @@ Upload `data/clean/autoscientist.jsonl` as **raw (non-adapted)** data. Map `prom
 
 | Setting | Value | Why |
 |---|---|---|
-| model | `google/gemma-3-4b-it` | small, multilingual, fits Kaggle T4 for eval |
+| model | `Qwen/Qwen3.5-4B` | small chat model, multilingual, Apache-2.0, fits Kaggle T4 for eval |
+| data_format | `chat` | prompt cells are lists of turns |
 | training_method | `instruction` (SFT) | we have demonstrations, not preference pairs |
 | training_type | `lora` | the default; the exported adapter is small and easy to merge |
 | target_win_rate | 0.75 | stop early when reached |

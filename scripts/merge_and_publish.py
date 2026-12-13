@@ -2,7 +2,7 @@
 
 Run in a Kaggle GPU notebook (needs ~16 GB RAM for a 4B model):
   !pip install -q peft huggingface_hub kagglehub
-  !python scripts/merge_and_publish.py --tgz best-checkpoint.tgz --base google/gemma-3-4b-it --out ./tuned
+  !python scripts/merge_and_publish.py --tgz best-checkpoint.tgz --base Qwen/Qwen3.5-4B --out ./tuned
   # later, once results are final:
   !python scripts/merge_and_publish.py --out ./tuned --hf-repo <user>/<name> --kaggle-handle <user>/<name>/transformers/v1
 
@@ -27,7 +27,7 @@ def find_adapter_dir(root: Path) -> Path:
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--tgz", help="AutoScientist checkpoint archive")
-    ap.add_argument("--base", help="base model HF id, e.g. google/gemma-3-4b-it")
+    ap.add_argument("--base", help="base model HF id, e.g. Qwen/Qwen3.5-4B")
     ap.add_argument("--out", default="./tuned")
     ap.add_argument("--hf-repo")
     ap.add_argument("--kaggle-handle", help="owner/model-slug/transformers/variation")

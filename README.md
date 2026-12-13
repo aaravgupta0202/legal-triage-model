@@ -20,7 +20,7 @@ release/MODEL_CARD.md           model card template
 
 | Topic | Fact | What we do |
 |---|---|---|
-| Base model | Small options: `google/gemma-3-4b-it`, `meta-llama/Llama-3.2-3B-Instruct`, `Qwen/Qwen3.5-0.8B`, `mistralai/Mistral-7B-Instruct-v0.2` | **gemma-3-4b-it**: good quality for its size, handles Hindi, runs on a free Kaggle T4, and is already on Kaggle Models |
+| Base model | The live list (checked 13 Dec) differs from the docs. Under 10B: `google/gemma-3-4b-pt` (pretrained only, no chat), `Qwen/Qwen3-4B-Base`, `Qwen/Qwen3.5-2B`, `Qwen/Qwen3.5-4B`, `Qwen/Qwen3.5-9B` | **Qwen/Qwen3.5-4B**: a real chat model, SFT+DPO, LoRA or full, handles Hindi, Apache-2.0 and not gated, fits a Kaggle T4. Eval turns thinking off |
 | Minimum data | AutoScientist needs **≥1,000 rows for SFT** (20k "recommended", not required) | About 1,000 conversations → about 1,600 rows, because each clarify-then-answer conversation becomes 2 rows |
 | Multi-turn | A training row's `prompt` can be a **list of turns**; `completion` is the next assistant reply | `validate_dataset.py` writes exactly this to `autoscientist.jsonl` |
 | Invent a Dataset | Produces single-turn `enhanced_prompt` / `enhanced_completion`; `dataset_prompt` limited to **10,000 characters** | Use the compact citation sheet; build multi-turn rows with **Extend trajectories** |
@@ -36,11 +36,11 @@ release/MODEL_CARD.md           model card template
 
 ## Sun 13 Dec (tonight)
 
-1. **Adaption:** sign up and check your credit balance. In AutoScientist's model list, confirm that `google/gemma-3-4b-it` is offered to you (the "Tiny AutoScientist" mode allows models under 10B).
+1. **Adaption:** sign up and check your credit balance. ✅ `Qwen/Qwen3.5-4B` is confirmed in the live model list.
 2. **Ask the organisers:** is a hosted demo required, or are links, a repo and a write-up enough?
 3. **Verify the allowlist** (the most important step, about 1.5 hours). Use `sources/SOURCES.md`, set `"verified": true` entry by entry, and delete anything you can't confirm. In particular, check **e-Jagriti vs e-Daakhil**, the 2021 pecuniary limits, the BNS section numbers, BNSS 173(4) / 175(3), and the details of the RBI 2017 circular. Then run `python scripts/check_allowlist.py`. It must report "All entries verified".
 4. Read `eval/eval_set.jsonl` and fix anything unrealistic.
-5. On Hugging Face, accept the Gemma license (on the google/gemma-3-4b-it page) and create a token with *write* access. Keep it private and **don't paste it into chat**.
+5. On Hugging Face, create a token with *write* access (Qwen is not gated, so there's no license to accept). Keep it private and **don't paste it into chat**.
 
 ## Mon 14 Dec: data
 
@@ -71,15 +71,15 @@ Read `data/clean/report.md`. It flags anything under 1,000 AutoScientist rows. R
 1. **Baseline** in a Kaggle notebook (GPU T4 x2, Internet on, `HF_TOKEN` added as a Kaggle secret):
    ```
    !pip install -q -U transformers accelerate
-   !python scripts/run_eval.py --backend hf --model google/gemma-3-4b-it --system none      --tag base_raw
-   !python scripts/run_eval.py --backend hf --model google/gemma-3-4b-it --system blueprint --tag base_prompted
+   !python scripts/run_eval.py --backend hf --model Qwen/Qwen3.5-4B --system none      --tag base_raw
+   !python scripts/run_eval.py --backend hf --model Qwen/Qwen3.5-4B --system blueprint --tag base_prompted
    !python scripts/score.py runs/base_raw.jsonl runs/base_prompted.jsonl
    ```
 2. **AutoScientist:** upload `data/clean/autoscientist.jsonl` as **raw / non-adapted** data, mapping `prompt` → `prompt` and `completion` → `completion`. Settings are in paste_texts §4. Record the `best_win_rate`.
 3. **Tuned eval** (Kaggle): download `best-checkpoint.tgz`, then:
    ```
    !pip install -q peft
-   !python scripts/merge_and_publish.py --tgz best-checkpoint.tgz --base google/gemma-3-4b-it --out ./tuned
+   !python scripts/merge_and_publish.py --tgz best-checkpoint.tgz --base Qwen/Qwen3.5-4B --out ./tuned
    !python scripts/run_eval.py --backend hf --model ./tuned --system minimal --tag tuned_v1
    !python scripts/score.py runs/base_raw.jsonl runs/base_prompted.jsonl runs/tuned_v1.jsonl
    ```

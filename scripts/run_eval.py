@@ -8,7 +8,7 @@ Flow per case:
   3. record turn-1 and final replies
 
 Backends:
-  --backend hf      local Hugging Face model (transformers), e.g. --model Qwen/Qwen3-4B-Instruct or ./weights
+  --backend hf      local Hugging Face model (transformers), e.g. --model Qwen/Qwen3.5-4B or ./weights
   --backend openai  any OpenAI-compatible endpoint (vLLM, Ollama, HF Inference, an Adaption endpoint if offered)
                     --base-url http://localhost:8000/v1 --model name   (API key from env OPENAI_API_KEY if needed)
   --backend mock    canned replies, for testing the pipeline
@@ -19,17 +19,25 @@ System prompt (--system):
   minimal    one line ("You are a legal information assistant for India.")
 
 Example:
-  python scripts/run_eval.py --backend hf --model Qwen/Qwen3-4B-Instruct --system none      --tag base_raw
-  python scripts/run_eval.py --backend hf --model Qwen/Qwen3-4B-Instruct --system blueprint --tag base_prompted
+  python scripts/run_eval.py --backend hf --model Qwen/Qwen3.5-4B --system none      --tag base_raw
+  python scripts/run_eval.py --backend hf --model Qwen/Qwen3.5-4B --system blueprint --tag base_prompted
   python scripts/run_eval.py --backend hf --model ./weights/tuned        --system minimal   --tag tuned
 """
 import argparse
 import json
 import os
+import re
 import time
 from pathlib import Path
 
 from legal_lib import ROOT, asked_clarifying, read_jsonl, write_jsonl
+
+def strip_think(text: str) -> str:
+    """Remove any reasoning block (<think>...</think>) so only the visible answer is scored."""
+    text = re.sub(r"<think>.*?</think>", "", text, flags=re.S)
+    text = re.sub(r"^.*?</think>", "", text, flags=re.S)  # opening tag swallowed by the template
+    return text.strip()
+
 
 NUDGE = "I've already told you everything I know. Please give me your answer now."
 
@@ -55,11 +63,12 @@ class HFBackend:
         self.torch = torch
 
     def chat(self, messages):
-        enc = self.tok.apply_chat_template(messages, add_generation_prompt=True, return_tensors="pt")
+        enc = self.tok.apply_chat_template(messages, add_generation_prompt=True, return_tensors="pt",
+                                           enable_thinking=False)  # Qwen3.x: answer directly, no <think> phase
         ids = (enc["input_ids"] if hasattr(enc, "keys") else enc).to(self.model.device)
         with self.torch.no_grad():
             out = self.model.generate(ids, max_new_tokens=self.max_new_tokens, do_sample=False)
-        return self.tok.decode(out[0, ids.shape[1]:], skip_special_tokens=True).strip()
+        return strip_think(self.tok.decode(out[0, ids.shape[1]:], skip_special_tokens=True))
 
 
 class OpenAIBackend:
@@ -80,7 +89,7 @@ class OpenAIBackend:
                     timeout=180,
                 )
                 r.raise_for_status()
-                return r.json()["choices"][0]["message"]["content"].strip()
+                return strip_think(r.json()["choices"][0]["message"]["content"])
             except Exception as e:  # noqa: BLE001
                 if attempt == 3:
                     raise

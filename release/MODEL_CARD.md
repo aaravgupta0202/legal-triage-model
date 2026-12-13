@@ -1,7 +1,7 @@
 ---
-license: gemma
+license: apache-2.0
 language: [en]
-base_model: google/gemma-3-4b-it
+base_model: Qwen/Qwen3.5-4B
 tags: [legal, india, consumer-protection, cyber-fraud, triage, adaption]
 ---
 
