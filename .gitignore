@@ -1,0 +1,22 @@
+# secrets
+.env
+*.key
+kaggle.json
+
+# large / third-party files (download links are in sources/SOURCES.md)
+sources/*.pdf
+sources/*.html
+*.tgz
+_ckpt/
+tuned/
+weights/
+
+# raw Adaption exports (cleaned data is committed later)
+data/raw/
+
+# private planning doc
+Legal Triage Model PRD.pdf
+
+__pycache__/
+*.pyc
+.ipynb_checkpoints/

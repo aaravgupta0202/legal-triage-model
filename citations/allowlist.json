@@ -1,0 +1,110 @@
+{
+  "_readme": "Single source of truth for every section the model may cite. Drafted from memory by Claude: EVERY entry starts verified=false. Before any data is generated, open the official text (source_url), confirm the section number and meaning, fix anything wrong, and set verified=true. Entries you cannot confirm: delete them. scripts/check_allowlist.py refuses to pass until all are verified.",
+  "acts": {
+    "CPA2019": {
+      "name": "Consumer Protection Act, 2019",
+      "source_url": "https://www.indiacode.nic.in/handle/123456789/15256",
+      "sections": [
+        {"section": "2(7)", "title": "Definition of consumer", "meaning": "A person who buys goods or hires services for consideration, including online purchases, but not for resale or commercial purpose.", "verified": false},
+        {"section": "2(9)", "title": "Consumer rights", "meaning": "Lists consumer rights, such as the right to be informed, to be protected from unsafe goods, and to seek redressal.", "verified": false},
+        {"section": "2(10)", "title": "Defect", "meaning": "Any fault, imperfection or shortcoming in quality, quantity, potency, purity or standard of goods.", "verified": false},
+        {"section": "2(11)", "title": "Deficiency", "meaning": "Any fault, imperfection, shortcoming or inadequacy in the quality, nature or manner of performance of a service.", "verified": false},
+        {"section": "2(16)", "title": "E-commerce", "meaning": "Buying or selling goods or services, including digital products, over a digital or electronic network.", "verified": false},
+        {"section": "2(28)", "title": "Misleading advertisement", "meaning": "An advertisement that falsely describes a product or service, or gives a false guarantee likely to mislead consumers.", "verified": false},
+        {"section": "2(34)", "title": "Product liability", "meaning": "The responsibility of a manufacturer, service provider or seller to compensate for harm caused by a defective product or deficient service.", "verified": false},
+        {"section": "2(46)", "title": "Unfair contract", "meaning": "A contract between a manufacturer, trader or service provider and a consumer with terms that cause significant change in the consumer's rights, such as excessive security deposits or one-sided penalties.", "verified": false},
+        {"section": "2(47)", "title": "Unfair trade practice", "meaning": "A deceptive or unfair method used to promote sale, such as false claims, refusing to take back defective goods, or not refunding within the stated period.", "verified": false},
+        {"section": "10", "title": "Central Consumer Protection Authority", "meaning": "Establishes the CCPA to regulate violations of consumer rights, unfair trade practices and misleading advertisements.", "verified": false},
+        {"section": "18", "title": "Powers and functions of CCPA", "meaning": "The CCPA can protect consumer rights as a class, inquire into violations and act on unfair trade practices.", "verified": false},
+        {"section": "21", "title": "CCPA directions against false or misleading advertisements", "meaning": "The CCPA can order a misleading advertisement to be stopped or modified and impose penalties.", "verified": false},
+        {"section": "34", "title": "Jurisdiction of District Commission", "meaning": "Sets which complaints the District Commission can hear, including filing where the complainant lives or works.", "verified": false},
+        {"section": "35", "title": "Manner of filing complaint", "meaning": "Explains who can file a complaint before the District Commission and how, including electronically.", "verified": false},
+        {"section": "37", "title": "Reference to mediation", "meaning": "The Commission can refer a dispute to mediation if both parties agree.", "verified": false},
+        {"section": "38", "title": "Procedure on admission of complaint", "meaning": "How the District Commission proceeds after admitting a complaint, including notice to the opposite party.", "verified": false},
+        {"section": "39", "title": "Findings of District Commission", "meaning": "The reliefs the District Commission can order, such as removing a defect, replacement, refund or compensation.", "verified": false},
+        {"section": "41", "title": "Appeal against District Commission order", "meaning": "An order of the District Commission can be appealed to the State Commission within 45 days.", "verified": false},
+        {"section": "69", "title": "Limitation period", "meaning": "A complaint must be filed within two years of the cause of action, unless the Commission accepts a sufficient reason for delay.", "verified": false},
+        {"section": "74", "title": "Consumer Mediation Cell", "meaning": "Each Commission has a mediation cell attached to it.", "verified": false},
+        {"section": "84", "title": "Liability of product manufacturer", "meaning": "When a manufacturer is liable in a product liability action, for example for a manufacturing defect or failure to conform to an express warranty.", "verified": false},
+        {"section": "85", "title": "Liability of product service provider", "meaning": "When a service provider is liable in a product liability action, for example for faulty or deficient service.", "verified": false},
+        {"section": "86", "title": "Liability of product seller", "meaning": "When a product seller who is not the manufacturer is liable, for example if they altered the product or made an express warranty.", "verified": false},
+        {"section": "89", "title": "Punishment for false or misleading advertisement", "meaning": "A manufacturer or service provider who causes a false or misleading advertisement can be punished with imprisonment and fine.", "verified": false},
+        {"section": "94", "title": "Measures to prevent unfair trade practices in e-commerce", "meaning": "The Central Government can make rules to prevent unfair trade practices in e-commerce.", "verified": false}
+      ]
+    },
+    "ECOM2020": {
+      "name": "Consumer Protection (E-Commerce) Rules, 2020",
+      "source_url": "https://consumeraffairs.nic.in/sites/default/files/E%20commerce%20rules.pdf",
+      "unit": "Rule",
+      "sections": [
+        {"section": "4", "title": "Duties of e-commerce entities", "meaning": "E-commerce entities must set up a grievance redressal mechanism, appoint a grievance officer, and not use unfair trade practices.", "verified": false},
+        {"section": "4(5)", "title": "Grievance officer timelines", "meaning": "The grievance officer must acknowledge a consumer complaint within 48 hours and resolve it within one month.", "verified": false},
+        {"section": "5", "title": "Liabilities of marketplace e-commerce entities", "meaning": "Marketplaces must show seller details, ensure accurate descriptions and help consumers with return, refund and complaint information.", "verified": false},
+        {"section": "6", "title": "Duties of sellers on marketplace", "meaning": "Sellers on a marketplace must not use unfair trade practices and must give accurate product and return or refund information.", "verified": false},
+        {"section": "6(5)", "title": "Seller may not refuse return or refund", "meaning": "A seller cannot refuse to take back goods or refund if the goods are defective, deficient, delivered late or not as described.", "verified": false},
+        {"section": "7", "title": "Duties of inventory e-commerce entities", "meaning": "E-commerce entities that sell their own inventory have similar duties, including taking back defective or late goods.", "verified": false}
+      ]
+    },
+    "ITA2000": {
+      "name": "Information Technology Act, 2000",
+      "source_url": "https://www.indiacode.nic.in/handle/123456789/1999",
+      "sections": [
+        {"section": "43", "title": "Penalty and compensation for damage to computer system", "meaning": "A person who accesses or damages a computer system without permission is liable to pay compensation.", "verified": false},
+        {"section": "46", "title": "Power to adjudicate", "meaning": "Adjudicating officers decide compensation claims under the Act, within a stated money limit.", "verified": false},
+        {"section": "66", "title": "Computer-related offences", "meaning": "Doing an act under Section 43 dishonestly or fraudulently is a criminal offence.", "verified": false},
+        {"section": "66C", "title": "Identity theft", "meaning": "Fraudulently using another person's password, electronic signature or other unique identification feature is punishable.", "verified": false},
+        {"section": "66D", "title": "Cheating by personation using a computer resource", "meaning": "Cheating someone by pretending to be another person, using a phone, computer or the internet, is punishable.", "verified": false},
+        {"section": "67", "title": "Publishing obscene material electronically", "meaning": "Publishing or transmitting obscene material in electronic form is punishable.", "verified": false}
+      ]
+    },
+    "BNS2023": {
+      "name": "Bharatiya Nyaya Sanhita, 2023",
+      "source_url": "https://www.indiacode.nic.in/handle/123456789/20062",
+      "sections": [
+        {"section": "308", "title": "Extortion", "meaning": "Intentionally putting a person in fear of injury to make them hand over money or property is extortion.", "verified": false},
+        {"section": "316", "title": "Criminal breach of trust", "meaning": "Dishonestly misusing or keeping property that was entrusted to you is criminal breach of trust.", "verified": false},
+        {"section": "318", "title": "Cheating", "meaning": "Deceiving a person to dishonestly make them hand over property or do something they would not otherwise do is cheating (replaces IPC 415 and 420).", "verified": false},
+        {"section": "318(4)", "title": "Cheating and dishonestly inducing delivery of property", "meaning": "The punishment for cheating that dishonestly makes the victim hand over property (replaces IPC 420).", "verified": false},
+        {"section": "319", "title": "Cheating by personation", "meaning": "Cheating by pretending to be someone else (replaces IPC 416 and 419).", "verified": false},
+        {"section": "351", "title": "Criminal intimidation", "meaning": "Threatening a person with injury to their person, reputation or property to alarm or coerce them (replaces IPC 503 and 506).", "verified": false}
+      ]
+    },
+    "BNSS2023": {
+      "name": "Bharatiya Nagarik Suraksha Sanhita, 2023",
+      "source_url": "https://www.indiacode.nic.in/handle/123456789/20099",
+      "sections": [
+        {"section": "173", "title": "Information in cognizable cases (FIR)", "meaning": "The police must record information about a cognizable offence. It can be given at any police station (zero FIR) and electronically (e-FIR).", "verified": false},
+        {"section": "173(4)", "title": "Remedy if police refuse to record FIR", "meaning": "If the officer in charge refuses to record the information, the person can send it to the Superintendent of Police.", "verified": false},
+        {"section": "175(3)", "title": "Magistrate may order investigation", "meaning": "A Magistrate can order the police to investigate, on an application supported by an affidavit.", "verified": false}
+      ]
+    }
+  },
+  "repealed": {
+    "IPC": {"name": "Indian Penal Code, 1860", "replaced_by": "BNS2023", "in_force_from": "2024-07-01"},
+    "CRPC": {"name": "Code of Criminal Procedure, 1973", "replaced_by": "BNSS2023", "in_force_from": "2024-07-01"},
+    "IEA": {"name": "Indian Evidence Act, 1872", "replaced_by": "BSA2023", "in_force_from": "2024-07-01"}
+  },
+  "instruments": [
+    {"id": "RBI-2017-LIABILITY", "name": "RBI circular: Customer Protection - Limiting Liability of Customers in Unauthorised Electronic Banking Transactions (6 July 2017)", "key_points": "Zero customer liability for a third-party breach reported within 3 working days; limited liability if reported in 4-7 working days; the bank should credit the amount (shadow reversal) within 10 working days of notice; the burden of proving customer liability is on the bank.", "verified": false},
+    {"id": "RBI-IOS-2021", "name": "Reserve Bank - Integrated Ombudsman Scheme, 2021", "key_points": "Complain to the RBI Ombudsman at cms.rbi.org.in if the bank rejects the complaint or does not reply within 30 days.", "verified": false},
+    {"id": "CPA-JURIS-RULES-2021", "name": "Consumer Protection (Jurisdiction of the District Commission, the State Commission and the National Commission) Rules, 2021", "key_points": "District Commission: claims up to Rs 50 lakh; State Commission: above Rs 50 lakh up to Rs 2 crore; National Commission: above Rs 2 crore.", "verified": false}
+  ],
+  "forums": {
+    "nch": {"name": "National Consumer Helpline", "detail": "1915, consumerhelpline.gov.in, WhatsApp 8800001915", "verified": false},
+    "ejagriti": {"name": "e-Jagriti (online consumer complaint filing; replaced e-Daakhil)", "detail": "e-jagriti.gov.in", "verified": false},
+    "consumer_commission": {"name": "District / State / National Consumer Disputes Redressal Commission", "detail": "", "verified": true},
+    "ccpa": {"name": "Central Consumer Protection Authority", "detail": "complaints via NCH", "verified": false},
+    "grievance_officer": {"name": "E-commerce platform grievance officer", "detail": "details must be shown on the platform", "verified": true},
+    "cyber_1930": {"name": "National Cyber Crime Helpline", "detail": "1930 - call immediately for financial fraud", "verified": false},
+    "cyber_portal": {"name": "National Cyber Crime Reporting Portal", "detail": "cybercrime.gov.in", "verified": false},
+    "bank": {"name": "Your bank / card issuer", "detail": "report immediately, block card/UPI, get complaint reference", "verified": true},
+    "rbi_ombudsman": {"name": "RBI Integrated Ombudsman", "detail": "cms.rbi.org.in, 14448", "verified": false},
+    "police": {"name": "Local police station (FIR / zero FIR)", "detail": "", "verified": true},
+    "emergency": {"name": "Emergency services", "detail": "112", "verified": false},
+    "sanchar_saathi": {"name": "Sanchar Saathi (Chakshu for suspected fraud communication; TAFCOP to check connections in your name)", "detail": "sancharsaathi.gov.in", "verified": false},
+    "insurance_ombudsman": {"name": "Insurer grievance cell / Bima Bharosa / Insurance Ombudsman", "detail": "", "verified": false},
+    "airsewa": {"name": "AirSewa", "detail": "airsewa.gov.in", "verified": false},
+    "lawyer": {"name": "A practising lawyer", "detail": "", "verified": true},
+    "legal_aid": {"name": "Free legal aid (District / State Legal Services Authority, NALSA)", "detail": "NALSA helpline 15100", "verified": false}
+  }
+}
