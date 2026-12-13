@@ -54,11 +54,13 @@ class HFBackend:
         from transformers import AutoModelForCausalLM, AutoTokenizer
 
         self.tok = AutoTokenizer.from_pretrained(model)
+        # T4 (Kaggle) has no native bf16: use fp16 there
+        dtype = torch.bfloat16 if torch.cuda.is_available() and torch.cuda.is_bf16_supported() else torch.float16
         try:
-            self.model = AutoModelForCausalLM.from_pretrained(model, torch_dtype="auto", device_map="auto")
+            self.model = AutoModelForCausalLM.from_pretrained(model, torch_dtype=dtype, device_map="auto")
         except (ValueError, KeyError):  # e.g. multimodal Gemma 3 checkpoints
             from transformers import AutoModelForImageTextToText
-            self.model = AutoModelForImageTextToText.from_pretrained(model, torch_dtype="auto", device_map="auto")
+            self.model = AutoModelForImageTextToText.from_pretrained(model, torch_dtype=dtype, device_map="auto")
         self.max_new_tokens = max_new_tokens
         self.torch = torch
 
