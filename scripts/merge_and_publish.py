@@ -17,6 +17,35 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 
 
+def align_adapter_keys(adir: Path, base) -> Path:
+    """AutoScientist's adapter names layers `model.language_model.layers.N`, but a text-only CausalLM base names them
+    `model.layers.N`; peft then silently loads nothing. Rename the adapter keys to match the base and re-save."""
+    import json
+    from safetensors.torch import load_file, save_file
+
+    names = {n for n, _ in base.named_parameters()}
+    tensors = load_file(str(adir / "adapter_model.safetensors"))
+
+    def fits(k):
+        mod = k[len("base_model.model."):].rsplit(".lora_", 1)[0]
+        return mod + ".weight" in names
+
+    if all(fits(k) for k in tensors):
+        print("adapter keys match the base model")
+        return adir
+    for old, new in (("model.language_model.", "model."), ("model.", "model.language_model.")):
+        fixed = {k.replace(old, new, 1) if k.startswith("base_model.model." + old) else k: v for k, v in tensors.items()}
+        fixed = {("base_model.model." + k[len("base_model.model."):]): v for k, v in fixed.items()}
+        if all(fits(k) for k in fixed):
+            out = adir.parent / "adapter_fixed"
+            shutil.rmtree(out, ignore_errors=True)
+            shutil.copytree(adir, out)
+            save_file(fixed, str(out / "adapter_model.safetensors"), metadata={"format": "pt"})
+            print(f"renamed adapter keys ({old!r} -> {new!r}): {len(fixed)} tensors now match the base")
+            return out
+    raise SystemExit("adapter keys do not match the base model under any known renaming")
+
+
 def find_adapter_dir(root: Path) -> Path:
     hits = list(root.rglob("adapter_config.json"))
     if not hits:
@@ -51,7 +80,15 @@ def main():
         except (ValueError, KeyError):  # multimodal Gemma 3 checkpoints
             from transformers import AutoModelForImageTextToText
             base = AutoModelForImageTextToText.from_pretrained(args.base, torch_dtype=torch.bfloat16, device_map="cpu")
+        adir = align_adapter_keys(adir, base)
+        probe_name = next(n for n, _ in base.named_parameters() if n.endswith("mlp.down_proj.weight"))
+        probe_before = dict(base.named_parameters())[probe_name].detach().clone()
         merged = PeftModel.from_pretrained(base, adir).merge_and_unload()
+        probe_after = dict(merged.named_parameters())[probe_name].detach()
+        delta = (probe_after.float() - probe_before.float()).abs().max().item()
+        print(f"merge check: max weight change on {probe_name} = {delta:.6f}")
+        if delta == 0.0:
+            raise SystemExit("MERGE FAILED: the adapter changed nothing (key names did not match). Do not evaluate or publish this.")
         out.mkdir(parents=True, exist_ok=True)
         merged.save_pretrained(out, safe_serialization=True, max_shard_size="2GB")
         tok_src = adir if (adir / "tokenizer.json").exists() else args.base
