@@ -1,0 +1,9 @@
+{
+  "tag": "base_raw",
+  "model": "Qwen/Qwen3.5-4B",
+  "backend": "hf",
+  "system": "none",
+  "decoding": "greedy",
+  "max_new_tokens": 800,
+  "n": 80
+}

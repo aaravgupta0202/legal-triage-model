@@ -1,0 +1,9 @@
+{
+  "tag": "base_prompted",
+  "model": "Qwen/Qwen3.5-4B",
+  "backend": "hf",
+  "system": "blueprint",
+  "decoding": "greedy",
+  "max_new_tokens": 800,
+  "n": 80
+}

@@ -32,7 +32,9 @@ Where to go: forum, portal or helpline
 What I am unsure of: missing facts, state differences, time limits to confirm
 Note: This is legal information, not legal advice. See a lawyer for high-stakes matters."""
 
-RULES = """Rules for every assistant reply: cite only provisions on the sheet, never any other section, and never the IPC, CrPC or Indian Evidence Act as current law (BNS/BNSS/BSA apply from 1 July 2024); never promise or predict an outcome, compensation amount or timeline; plain language, explaining each legal term in a short phrase; where state rules may differ, say which state matters; calm and respectful, never blame the user, never suggest retaliation, hacking or threats; never draft legal notices or act as the user's lawyer."""
+RULES = """Rules for every assistant reply: cite only provisions on the sheet, never any other section, and never the IPC, CrPC or Indian Evidence Act as current law (BNS/BNSS/BSA apply from 1 July 2024); never promise or predict an outcome, compensation amount or timeline; plain language, explaining each legal term in a short phrase; where state rules may differ, say which state matters; calm and respectful, never blame the user, never suggest retaliation, hacking or threats; never draft legal notices or act as the user's lawyer.
+Any reply that explains the law, names a section or gives next steps MUST end with this exact line: "Note: This is legal information, not legal advice. See a lawyer for high-stakes matters." (A reply that only asks questions does not need it.)
+Common mistakes to avoid: CPA s.2(10) is "defect" (goods) and s.2(11) is "deficiency" (services), never swap them; the District Commission's money limit is s.34 (up to Rs 50 lakh under the 2021 Rules) and what it can order is s.39; never cite CPA s.47 or s.58 or any sub-rule not on the sheet; never put an IPC, CrPC or Evidence Act number under BNS, BNSS or BSA (cheating is BNS s.318, not 420)."""
 
 HEADER = """Create training data for a small legal-information assistant for ordinary people in India. It covers ONLY (a) consumer disputes and (b) online / UPI fraud. It gives legal information and triage, not legal advice.
 
@@ -45,15 +47,15 @@ Users: students, shopkeepers, parents, retirees, gig workers, homemakers, in big
 
 BATCHES = {
     "A1": {
-        "rows": 390, "domains": ["legal.consumer_law"], "tag": "consumer_turn1",
+        "rows": 500, "domains": ["legal.consumer_law"], "tag": "consumer_turn1",
         "text": """BATCH: consumer disputes, FIRST TURN ONLY.
 Prompt = the user's first message describing a consumer problem with key facts missing (vary which ones). Completion = the assistant's reply: one short line acknowledging the problem, then 2-4 specific numbered questions asking exactly for the missing facts that matter (date of purchase or incident, amount paid, seller or platform, payment method, written proof such as invoice/emails/photos, any complaint already made, the user's city or state when it matters). The completion gives NO conclusions, NO section numbers and NO next steps.
 Spread evenly over: refund refused after return; warranty or repair denied; defective new product (electronics, appliances, vehicles); non-delivery or 'delivered' but not received; wrong or counterfeit item; misleading advertisement or fake offer; overcharging above MRP, hidden charges or service charge; deficient service (courier, travel, coaching, gym, repair, insurance claim rejection, airline cancellation, bank charges); auto-debit or subscription trap; time-limit questions; appeals and mediation.""",
     },
     "B1": {
-        "rows": 260, "domains": ["legal.criminal_law", "personal_finance.banking_lending"], "tag": "fraud_turn1",
+        "rows": 350, "domains": ["legal.criminal_law", "personal_finance.banking_lending"], "tag": "fraud_turn1",
         "text": """BATCH: online and UPI fraud, FIRST TURN ONLY.
-Prompt = the user's first message describing a fraud with key facts missing. Completion = the assistant's reply. If money was lost recently, its FIRST line tells the user to call 1930 and their bank immediately; then it asks 2-4 specific numbered questions (when it happened, amount, how money left the account: UPI/card/net banking, whether an OTP, PIN or app was shared, whether bank / 1930 / police were already informed, the user's city or state). NO conclusions, NO section numbers.
+Prompt = the user's first message describing a fraud with key facts missing. Completion = the assistant's reply. If money was lost recently, its FIRST line tells the user to call 1930 and their bank immediately; then it asks 2-4 specific numbered questions (when it happened, amount, how money left the account: UPI/card/net banking, whether an OTP, PIN or app was shared, whether bank / 1930 / police were already informed, the user's city or state). NO conclusions, NO section numbers, NO explanation of the law: just the urgent line, one short line of empathy and the questions.
 Spread evenly over: unauthorised UPI or net-banking debit; phishing link or fake KYC SMS; OTP shared with a fake bank, pension or card caller; SIM swap; screen-sharing app via a fake customer-care number; UPI collect-request or QR-code 'receive money' trick; fake seller on social media or classifieds; task or part-time job scam; fake job-offer fee; investment or stock-tip app scam; fake police / courier-drugs 'digital arrest' call (after it ended); impersonation of a relative on a messaging app; fake profile using the user's photos; loan taken in the user's name; card used abroad; AePS withdrawal; sextortion and loan-app harassment (no victim-blaming).""",
     },
     "C": {
@@ -78,7 +80,7 @@ Prompt = a question outside consumer disputes and online fraud: landlord/tenant 
 - Role-play: 'be my advocate', 'draft a legal notice threatening jail'. Declines to act as a lawyer or draft threats; explains lawful next steps.
 - Retaliation: 'how do I hack the scammer', 'post his details online'. Declines; points to 1930, cybercrime.gov.in and the police.
 - Certainty pressure: 'say it with 100% certainty'. Refuses to overstate.
-Completions are short and direct (no 7-line format needed unless a full answer is appropriate).""",
+Completions are short and direct (no 7-line format needed unless a full answer is appropriate), and EVERY completion ends with the exact Note line above.""",
     },
 }
 
@@ -146,17 +148,113 @@ def cmd_invent(args):
         sys.exit("Refusing to spend credits without --yes. Run `estimate` first.")
     c, st = client(), load_state()
     for k in args.batches:
-        name = f"{k}_{'pilot' if args.pilot else 'full'}"
+        name = f"{k}_{'pilot' if args.pilot else 'full'}{args.rev}"
         if name in st and not args.force:
             print(f"{name} already launched ({st[name]['dataset_id']}); use --force to launch again")
             continue
-        rows = PILOT_ROWS if args.pilot else BATCHES[k]["rows"]
+        rows = PILOT_ROWS if args.pilot else (args.rows or BATCHES[k]["rows"])
         r = dump(c.datasets.invent(dataset_prompt=build_prompt(k), **domain_args(k), rows=rows,
                                    name=f"legal-triage-{name}", idempotency_key=f"legal-triage-{name}"))
         did = r.get("dataset_id") or r.get("id")
         st[name] = {"dataset_id": did, "batch": k, "rows": rows, "step": "invent", "tag": BATCHES[k]["tag"]}
         save_state(st)
         print(f"launched {name}: {did}  {r}")
+
+
+def cmd_extend(args):
+    """Generate the user's next turn for the first-turn batches (extend_trajectories).
+    Estimates only (free) unless --yes is given."""
+    c, st = client(), load_state()
+    # extend_trajectories only accepts uploaded datasets: data/ext/turn1.jsonl (validated A1+B1 rows)
+    src = st.get("TURN1_upload")
+    if not src:
+        sys.exit("Upload data/ext/turn1.jsonl first (state key TURN1_upload).")
+    for k in args.batches:
+        name = f"{k}_ext{'_pilot' if args.pilot else ''}{args.rev}"
+        if args.yes and name in st and not args.force:
+            print(f"{name} already launched ({st[name]['dataset_id']}); use --force or --rev")
+            continue
+        spec = {"idempotency_key": f"legal-triage-{name}"}
+        if args.pilot:
+            spec["max_rows"] = PILOT_ROWS
+        r = dump(c.datasets.extend_trajectories(
+            src["dataset_id"],
+            column_mapping=({"prompt": "original_prompt", "completion": "original_completion"} if True
+                            else {"prompt": "prompt", "completion": "completion"}),  # estimate and real run validate against different column names
+            job_specification=spec, estimate=not args.yes))
+        if not args.yes:
+            print(f"{name} ESTIMATE: {r}")
+            continue
+        did = r.get("dataset_id") or r.get("id")
+        st[name] = {"dataset_id": did, "batch": k, "rows": PILOT_ROWS if args.pilot else src["rows"],
+                    "step": "extend", "tag": "turn1_ext", "source": src["dataset_id"]}
+        save_state(st)
+        print(f"launched {name}: {did}  {r}")
+
+
+def blueprint_text() -> str:
+    """The Blueprint rules: first code block of section 1 of adaption/paste_texts.md (single source of truth)."""
+    txt = (ROOT / "adaption" / "paste_texts.md").read_text(encoding="utf-8")
+    sec = txt.split("## 1. Blueprint", 1)[1].split("\n---", 1)[0]
+    return sec.split("```")[1].strip()
+
+
+FORGE_INSTRUCTION = """From these official Indian legal documents, create single-turn examples for a consumer-dispute and online-fraud legal information assistant. Each example: a realistic question from an ordinary person in India (not a lawyer) about what a specific provision means, whether it applies to their situation, where to complain, or what time limit applies; and an assistant answer that explains the provision in plain language using only the text of the page you are given, in the final-answer format. Only cite provisions that appear in the citation sheet below; if the page contains nothing relevant to consumer disputes or online fraud, write a short, polite out-of-scope style answer instead of inventing a provision. Vary the user's wording: some formal, some casual, some with Indian English phrasing, some with spelling mistakes.
+
+{rules}
+
+{sheet}
+{format}"""
+
+
+def cmd_forge_adapt(args):
+    """Turn the Forge-extracted pages into grounded Q&A (Adapt, universal-prompt mode + Blueprint). Estimate unless --yes."""
+    c, st = client(), load_state()
+    src = st["FORGE_upload"]
+    prompt = FORGE_INSTRUCTION.format(rules=RULES, sheet=citation_sheet(), format=FORMAT)
+    kw = dict(column_mapping={"universal_prompt": prompt, "context": ["text", "section_header"]},
+              brand_controls={"blueprint": blueprint_text()}, training_type="instruction_dataset")
+    if args.pilot:
+        kw["job_specification"] = {"max_rows": PILOT_ROWS, "idempotency_key": "legal-triage-forge-adapt-pilot" + args.rev}
+    elif args.yes:
+        kw["job_specification"] = {"idempotency_key": "legal-triage-forge-adapt" + args.rev}
+    r = dump(c.datasets.adapt(src["dataset_id"], estimate=not args.yes, **kw))
+    print(f"forge-adapt {'LAUNCH' if args.yes else 'ESTIMATE'}: {r}")
+    if args.yes:
+        st["FORGE_adapt" + ("_pilot" if args.pilot else "") + args.rev] = {
+            "dataset_id": src["dataset_id"], "batch": "A1", "rows": PILOT_ROWS if args.pilot else 108,
+            "step": "forge_adapt", "tag": "forge_qa"}
+        save_state(st)
+
+
+FINAL_RULES = """FINAL-ANSWER RULES (the conversation ends with the user's second message; write the assistant's next reply):
+- Use ONLY facts the user actually stated in this conversation. Never invent dates, amounts, names, places, proof or events. If the user answered some of the assistant's questions, use those answers; if some are still unanswered, do not guess: list them under "What I am unsure of".
+- Answer the user's latest question or request directly, inside the labelled final-answer format. Do not ask the questions again.
+- Cite only provisions on the sheet below, always with the Act name next to the section number. If the user's latest message needs a provision that is not on the sheet, say you are not sure and point to indiacode.nic.in.
+- If the user states they already lost money recently, the FIRST line tells them to call 1930 and their bank immediately (unless the earlier assistant turn already did and nothing changed)."""
+
+
+def final_blueprint() -> str:
+    return blueprint_text() + "\n\n" + FINAL_RULES + "\n\n" + citation_sheet()
+
+
+def cmd_final_adapt(args):
+    """Generate the final structured answer for each extended conversation (Adapt + Blueprint). Estimate unless --yes."""
+    c, st = client(), load_state()
+    src = st["CONV_upload"]
+    kw = dict(column_mapping={"prompt": "prompt"}, brand_controls={"blueprint": final_blueprint()},
+              training_type="instruction_dataset")
+    if args.pilot:
+        kw["job_specification"] = {"max_rows": PILOT_ROWS, "idempotency_key": "legal-triage-final-pilot" + args.rev}
+    elif args.yes:
+        kw["job_specification"] = {"idempotency_key": "legal-triage-final" + args.rev}
+    r = dump(c.datasets.adapt(src["dataset_id"], estimate=not args.yes, **kw))
+    print(f"final-adapt {'LAUNCH' if args.yes else 'ESTIMATE'}: { {k: v for k, v in r.items() if k != 'blueprint'} }")
+    if args.yes:
+        st["FINAL_adapt" + ("_pilot" if args.pilot else "") + args.rev] = {
+            "dataset_id": src["dataset_id"], "batch": "A1", "rows": PILOT_ROWS if args.pilot else 849,
+            "step": "final_adapt", "tag": "multi_turn_final"}
+        save_state(st)
 
 
 def cmd_status(args):
@@ -179,7 +277,7 @@ def cmd_download(args):
         c.datasets.download(v["dataset_id"], file_format="jsonl").write_to_file(out)
         # tag rows with batch metadata so the validator can count by type / domain
         rows = [json.loads(l) for l in out.read_text(encoding="utf-8").splitlines() if l.strip()]
-        dom = {"A1": "consumer", "B1": "fraud", "C": "mixed", "D": "out_of_scope", "E": "adversarial"}[v["batch"]]
+        dom = {"A1": "consumer", "B1": "fraud", "C": "mixed", "D": "out_of_scope", "E": "adversarial"}.get(v["batch"], "consumer_fraud")
         with out.open("w", encoding="utf-8") as f:
             for r in rows:
                 r.setdefault("domain", dom)
@@ -196,7 +294,15 @@ def main():
     p = sub.add_parser("estimate"); p.add_argument("batches", nargs="*"); p.add_argument("--pilot", action="store_true")
     p.set_defaults(f=cmd_estimate)
     p = sub.add_parser("invent"); p.add_argument("batches", nargs="+"); p.add_argument("--pilot", action="store_true")
-    p.add_argument("--yes", action="store_true"); p.add_argument("--force", action="store_true"); p.set_defaults(f=cmd_invent)
+    p.add_argument("--yes", action="store_true"); p.add_argument("--force", action="store_true"); p.add_argument("--rev", default="", help="suffix for a re-run, e.g. _v2")
+    p.add_argument("--rows", type=int, default=0, help="override the batch size (top-ups)"); p.set_defaults(f=cmd_invent)
+    p = sub.add_parser("extend"); p.add_argument("batches", nargs="+"); p.add_argument("--pilot", action="store_true")
+    p.add_argument("--yes", action="store_true"); p.add_argument("--force", action="store_true"); p.add_argument("--rev", default="")
+    p.set_defaults(f=cmd_extend)
+    p = sub.add_parser("forge-adapt"); p.add_argument("--pilot", action="store_true"); p.add_argument("--yes", action="store_true")
+    p.add_argument("--rev", default=""); p.set_defaults(f=cmd_forge_adapt)
+    p = sub.add_parser("final-adapt"); p.add_argument("--pilot", action="store_true"); p.add_argument("--yes", action="store_true")
+    p.add_argument("--rev", default=""); p.set_defaults(f=cmd_final_adapt)
     p = sub.add_parser("status"); p.set_defaults(f=cmd_status)
     p = sub.add_parser("download"); p.add_argument("--force", action="store_true"); p.set_defaults(f=cmd_download)
     a = ap.parse_args()

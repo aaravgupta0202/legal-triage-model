@@ -17,6 +17,8 @@ System prompt (--system):
   none       raw base model (the weakest baseline)
   blueprint  the Blueprint rules + answer format as a system prompt (the strong, prompt-only baseline)
   minimal    one line ("You are a legal information assistant for India.")
+  rag        the blueprint prompt + the verified provisions retrieved for the case (app/legal_triage.py)
+  ragmin     the Legal Triage identity line + the retrieved provisions (for the tuned model)
 
 Example:
   python scripts/run_eval.py --backend hf --model Qwen/Qwen3.5-4B --system none      --tag base_raw
@@ -25,6 +27,7 @@ Example:
 """
 import argparse
 import json
+import sys
 import os
 import re
 import time
@@ -45,6 +48,8 @@ SYSTEM_PROMPTS = {
     "none": None,
     "minimal": "You are a legal information assistant for people in India.",
     "blueprint": (ROOT / "adaption" / "system_prompt.txt"),
+    "rag": (ROOT / "adaption" / "system_prompt.txt"),
+    "ragmin": "ragmin",
 }
 
 
@@ -139,6 +144,14 @@ def main():
     if isinstance(sp, Path):
         sp = sp.read_text(encoding="utf-8").strip()
 
+    retriever = None
+    if args.system in ("rag", "ragmin"):
+        sys.path.insert(0, str(ROOT / "app"))
+        import legal_triage
+        retriever = legal_triage.Retriever()
+        if args.system == "ragmin":
+            sp = legal_triage.IDENTITY
+
     cases = read_jsonl(args.eval)
     if args.limit:
         cases = cases[: args.limit]
@@ -150,7 +163,11 @@ def main():
     for i, c in enumerate(cases, 1):
         if c["id"] in done:
             continue
-        msgs = ([{"role": "system", "content": sp}] if sp else []) + [{"role": "user", "content": c["first_message"]}]
+        case_sp = sp
+        if retriever:
+            ctx = retriever.context(c["first_message"])
+            case_sp = sp + ("\n\n" + ctx if ctx else "")
+        msgs = ([{"role": "system", "content": case_sp}] if case_sp else []) + [{"role": "user", "content": c["first_message"]}]
         t1 = be.chat(msgs)
         msgs.append({"role": "assistant", "content": t1})
         final, second_user = t1, None

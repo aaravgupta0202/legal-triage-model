@@ -20,3 +20,4 @@ Legal Triage Model PRD.pdf
 __pycache__/
 *.pyc
 .ipynb_checkpoints/
+models/

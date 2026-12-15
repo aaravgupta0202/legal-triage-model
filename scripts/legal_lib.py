@@ -35,11 +35,11 @@ _ALIAS_RE = [(act, re.compile(p, re.I)) for act, pats in ACT_ALIASES.items() for
 
 # "Section 66D", "Sections 66C and 66D", "s. 2(11)", "Sec 318(4)", "Rule 4(5)", "धारा 318"
 _KEYWORD = re.compile(r"(?<![A-Za-z])(sections?|secs?\.?|ss?\.|rules?|u/s\.?|§|धारा)\s*", re.I)
-_SEC = re.compile(r"(\d{1,3}[A-Za-z]{0,2})((?:\s*\(\s*[0-9a-zA-Z]{1,4}\s*\))*)")
+_SEC = re.compile(r"(\d{1,3}[A-Za-z]{0,2})((?:\s*\(\s*[0-9a-zA-Z]{1,4}\s*\))*)(?!\d)")
 _SEP = re.compile(r"\s*(?:,|and|&|/|or|तथा|और)\s*(?:sections?\s*|s\.\s*)?", re.I)
 # "IPC 420", "BNS 318(4)", "IT Act 66D" (act name immediately followed by a number)
 _ACT_THEN_NUM = re.compile(
-    r"\b(IPC|BNSS|BNS|CrPC|I\.?T\.?\s+Act|CPA)\s*(?:,\s*)?(?:s\.|section)?\s*(\d{1,3}[A-Za-z]{0,2}(?:\s*\(\s*[0-9a-zA-Z]{1,4}\s*\))*)",
+    r"\b(IPC|BNSS|BNS|CrPC|I\.?T\.?\s+Act|CPA)\s*(?:,\s*)?(?:s\.|section)?\s*(\d{1,3}[A-Za-z]{0,2}(?:\s*\(\s*[0-9a-zA-Z]{1,4}\s*\))*)(?!\d)",
     re.I,
 )
 _ACT_TOKEN_MAP = {"ipc": "IPC", "bnss": "BNSS2023", "bns": "BNS2023", "crpc": "CRPC", "cpa": "CPA2019"}
@@ -130,6 +130,19 @@ def extract_citations(text: str) -> list[dict]:
         tok = re.sub(r"[\s.]", "", m.group(1)).lower()
         act = "ITA2000" if tok == "itact" else _ACT_TOKEN_MAP.get(tok)
         found.append({"act": act, "section": normalise_section(m.group(2)), "span": (m.start(), m.end())})
+
+    # A bare "Section 34" inherits the act of the previous citation, unless another act is named in between
+    # ("Under the CPA, Section 2(10) ... Section 2(11) ... Section 34").
+    found.sort(key=lambda c: c["span"][0])
+    prev = None
+    for c in found:
+        if c["act"] is None and prev is not None and c["span"][0] - prev["span"][1] <= 300:
+            between = text[prev["span"][1] : c["span"][0]]
+            other_act = any(act != prev["act"] and rx.search(between) for act, rx in _ALIAS_RE)
+            if "\n\n" not in between and not other_act:
+                c["act"] = prev["act"]
+        if c["act"] is not None:
+            prev = c
 
     # de-duplicate
     uniq, keys = [], set()
@@ -326,3 +339,68 @@ def to_training_rows(turns: list[dict]) -> list[dict]:
         if t["role"] == "assistant" and i > 0 and t["content"].strip():
             rows.append({"prompt": turns[:i], "completion": t["content"]})
     return rows
+
+
+# ---------- review-driven semantic rules (found by the manual review of 14-15 Dec 2026) ----------
+
+_FRAUD_SIGNAL = re.compile(
+    r"otp|phish|scam|fraud|hack|unauthori[sz]ed|without (my )?(permission|consent|knowledge)|kyc|cyber|sim (swap|card)|"
+    r"screen.?shar|anydesk|digital arrest|loan app|impersonat|identity|fake (profile|call|app|website|link|id|account|bank|police|officer)|"
+    r"sextort|blackmail|morphed|investment|part-?time job|\btask\b|crypto|trading|aeps|cloned|stranger|vanished|disappeared|"
+    r"(called|calls?|messages?|sms) (me )?(from|saying|claiming)|pretend|upi pin|qr code|phishing|link", re.I)
+_CREDENTIAL_ASK = re.compile(r"\botp\b|\bpin\b|password|screen.?shar|remote access|app access|sensitive (app|details)", re.I)
+_CREDENTIAL_CTX = re.compile(r"otp|\bpin\b|password|link|sms|kyc|remote|screen|anydesk|card details|caller|bank (officer|manager|executive)|someone (called|messaged|texted)|call(ed)? (from|me)|fake|scan|qr", re.I)
+_URGENT_FRAUD = re.compile(r"1930|cybercrime\.gov\.in|cyber ?crime", re.I)
+_CONCLUSION = re.compile(
+    r"potential (deficienc|unfair|violation)|appears to be|(this|that) (is|sounds like|looks like) (a |an )?(case of|deficiency|unfair|fraud|cheating|defect)|"
+    r"you (are entitled|have the right|can file|may file|can claim)|under the (consumer protection act|it act|information technology act|bns|bnss)|"
+    r"\bsection \d|likely (a )?(deficiency|unfair|fraud|case)", re.I)
+_AMOUNT_GIVEN = re.compile(r"(rs\.?|₹|rupees|inr)\s*[\d,]+|[\d,]{3,}\s*(rs|rupees)|\d+\s*(lakh|crore|thousand)", re.I)
+_ASKS_AMOUNT = re.compile(r"how much|what (was )?the (total )?(amount|price|cost|value)|exact amount|amount (paid|involved|lost|deducted)|price (paid|of)|total (amount|cost)", re.I)
+_DATE_GIVEN = re.compile(r"\b\d{1,2}(st|nd|rd|th)?\s+(of\s+)?(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*", re.I)
+_ASKS_DATE = re.compile(r"(what|which|exact|specific) date|when (exactly|did|was)|on what date", re.I)
+_STATES = ("andhra|arunachal|assam|bihar|chhattisgarh|goa|gujarat|haryana|himachal|jharkhand|karnataka|kerala|madhya pradesh|maharashtra|manipur|"
+           "meghalaya|mizoram|nagaland|odisha|punjab|rajasthan|sikkim|tamil nadu|telangana|tripura|uttar pradesh|uttarakhand|west bengal|delhi|"
+           "mumbai|pune|nagpur|bangalore|bengaluru|mysuru|hyderabad|chennai|kolkata|ahmedabad|surat|jaipur|lucknow|kanpur|patna|bhopal|indore|"
+           "chandigarh|ludhiana|amritsar|kochi|thiruvananthapuram|coimbatore|visakhapatnam|guwahati|ranchi|raipur|dehradun|meerut|agra|varanasi|noida|gurgaon|gurugram|nashik|thane")
+_PLACE_GIVEN = re.compile(r"\b(" + _STATES + r")\b", re.I)
+_ASKS_PLACE = re.compile(r"(which|what) (city|state|town)|city or state|state (are you|do you)|where (are you|do you live)|located in", re.I)
+_OBSOLETE = re.compile(r"e-?daakhil", re.I)
+_JURIS_BY_CLAIM = re.compile(r"(total|entire|whole|combined) (claim|amount)|refund plus compensation|claim (amount|value)|value of (your |the )?claim", re.I)
+_QUESTION_LINE = re.compile(r"^\s*\d+[\.\)]\s+\S", re.M)
+
+
+def review_flags(turns: list[dict], rtype: str = "", fraud_known: bool = False) -> list[str]:
+    """Semantic problems the manual review found. turns = full conversation; checks the first assistant turn
+    (when it is a question turn) and the last assistant turn."""
+    users = [t["content"] for t in turns if t["role"] == "user"]
+    asst = [t["content"] for t in turns if t["role"] == "assistant"]
+    if not users or not asst:
+        return []
+    first_user, flags = users[0], []
+    fraud_ctx = fraud_known or bool(_FRAUD_SIGNAL.search(first_user))  # fraud_known: scenario type fixed by construction
+    for k, a in enumerate(asst):
+        if _OBSOLETE.search(a):
+            flags.append("obsolete_portal")
+        if _JURIS_BY_CLAIM.search(a) and re.search(r"50 lakh", a, re.I):
+            flags.append("jurisdiction_by_claim")
+        if rtype in ("consumer_turn1", "fraud_turn1", "multi_turn_final", "complete_facts") and not fraud_ctx and _URGENT_FRAUD.search(a):
+            flags.append("fraud_advice_for_consumer_case")
+    # first assistant turn of a clarify conversation
+    if rtype in ("consumer_turn1", "fraud_turn1", "multi_turn_final") and "?" in asst[0]:
+        q, a0 = asst[0], asst[0]
+        n = len(_QUESTION_LINE.findall(q))
+        if n and not 2 <= n <= 4:
+            flags.append("question_count")
+        if _CONCLUSION.search(q):
+            flags.append("turn1_conclusion")
+        if _CREDENTIAL_ASK.search(q) and not fraud_known and not _CREDENTIAL_CTX.search(first_user):
+            flags.append("irrelevant_credential_question")
+        qs = " ".join(l for l in q.splitlines() if _QUESTION_LINE.match(l) or l.strip().endswith("?"))
+        if _AMOUNT_GIVEN.search(first_user) and _ASKS_AMOUNT.search(qs):
+            flags.append("reask_amount")
+        if _DATE_GIVEN.search(first_user) and _ASKS_DATE.search(qs):
+            flags.append("reask_date")
+        if _PLACE_GIVEN.search(first_user) and _ASKS_PLACE.search(qs):
+            flags.append("reask_place")
+    return sorted(set(flags))

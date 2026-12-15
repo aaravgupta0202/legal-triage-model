@@ -28,7 +28,7 @@ from collections import Counter
 from pathlib import Path
 
 from legal_lib import (
-    ROOT, allowed_set, to_training_rows, classify_citations, get_turns, has_disclaimer, has_guarantee,
+    ROOT, allowed_set, to_training_rows, classify_citations, get_turns, has_disclaimer, has_guarantee, review_flags,
     is_final_answer, load_allowlist, read_jsonl, write_jsonl, asked_clarifying,
 )
 
@@ -47,6 +47,14 @@ def classify_type(turns):
     if len(a_turns) >= 2 and asked_clarifying(a_turns[0]["content"]):
         return "multi_turn"
     return "single_turn"
+
+
+REVIEW_HARD = {"fraud_advice_for_consumer_case", "irrelevant_credential_question", "turn1_conclusion", "question_count",
+               "obsolete_portal", "jurisdiction_by_claim", "reask_place", "reask_amount"}
+# conversations the human reviewers flagged by id (review sheets 1 and 2) that no rule can express
+MANUAL_DROP = {"rec-00797", "rec-01085", "rec-01152", "rec-00033", "fraud-gen-0122", "fraud-gen-0161",
+               "fraud-gen-0016", "fraud-gen-0102", "fraud-gen-0147", "fraud-gen-0039", "fraud-gen-0120"}
+CONV_TYPES = {"consumer_turn1", "fraud_turn1", "multi_turn_final"}  # records of one conversation share an id
 
 
 def main():
@@ -75,6 +83,7 @@ def main():
 
     kept, rejected = [], []
     reasons = Counter()
+    seen_grams: dict[int, list[set]] = {}  # number of user turns -> n-gram sets of records kept so far
     for i, r in enumerate(rows):
         turns = get_turns(r)
         why = []
@@ -94,13 +103,40 @@ def main():
                 why.append("repealed_as_current:" + ",".join(c["repealed"]))
             if has_guarantee(t["content"]):
                 why.append("guarantee")
+        rtype = r.get("type") or classify_type(turns)
+        for f in review_flags(turns, rtype, fraud_known=str(r.get("id", "")).startswith("fraud-gen")):
+            if f in REVIEW_HARD:
+                why.append("review:" + f)
+        # extra rules from the second review (generated fraud conversations)
+        a_text = " ".join(t["content"] for t in turns if t["role"] == "assistant")
+        u_all = " ".join(t["content"] for t in turns if t["role"] == "user")
+        if re.search(r"future date", a_text, re.I):
+            why.append("review:bad_date_claim")
+        if re.search(r"how (exactly )?did the money leave", a_text, re.I) and re.search(
+                r"\bAePS\b|fingerprint|loan (was )?(taken|opened|sanctioned)|in my name", u_all, re.I):
+            why.append("review:reask_method")
+        if re.search(r"\b66[CD]\b", a_text) and re.search(r"blackmail|extort|morph|loan app|harass", u_all, re.I) \
+                and not re.search(r"impersonat|pretend|posing|pose as|fake (profile|id|account)|someone else", u_all, re.I):
+            why.append("review:cheating_citation_mismatch")
+        if re.search(r"(already|have) (called|reported|blocked|informed).{0,40}(1930|bank)", u_all, re.I) and \
+                re.search(r"please call 1930", a_text, re.I) and rtype.startswith("fraud"):
+            why.append("review:redundant_1930")
+        if str(r.get("id", "")) in MANUAL_DROP:
+            why.append("review:manual_drop")
         finals = [t for t in turns if t["role"] == "assistant" and is_final_answer(t["content"])]
         if scope == "in_scope" and finals and not has_disclaimer(finals[-1]["content"]):
             why.append("no_disclaimer")
+        if str(r.get("type", "")).endswith("_turn1") and re.search(
+                r"supreme court|high court|\bheld that\b", turns[-1]["content"], re.I):
+            why.append("turn1_case_law")  # a question-only turn must not assert rulings that are not on the sheet
         user_text = " ".join(t["content"] for t in turns if t["role"] == "user")
         g = ngrams(user_text)
         if g and len(g & eval_grams) / len(g) > 0.2:
             why.append("eval_leak")
+        n_user = sum(t["role"] == "user" for t in turns)
+        g5 = ngrams(user_text, 5)
+        if g5 and not why and any(len(g5 & o) / len(g5 | o) > 0.85 for o in seen_grams.get(n_user, [])):
+            why.append("duplicate")
 
         rec = {
             "id": r.get("id") or f"rec-{i:05d}",
@@ -118,6 +154,20 @@ def main():
                 reasons[w.split(":")[0]] += 1
         else:
             kept.append(rec)
+            seen_grams.setdefault(n_user, []).append(g5)
+
+    # a conversation is kept or dropped as a whole: if its question turn or its final answer breaks a review rule,
+    # drop every record that shares its id (the first-turn record and the multi-turn record)
+    bad_ids = {rec["id"] for rec in rejected if rec["type"] in CONV_TYPES and any(w.startswith("review:") for w in rec["reasons"])}
+    still = []
+    for rec in kept:
+        if rec["type"] in CONV_TYPES and rec["id"] in bad_ids:
+            rec["reasons"] = ["review:conversation_dropped"]
+            rejected.append(rec)
+            reasons["review"] += 1
+        else:
+            still.append(rec)
+    kept = still
 
     rnd = random.Random(args.seed)
     rnd.shuffle(kept)
@@ -126,7 +176,13 @@ def main():
 
     out = Path(args.out)
     write_jsonl(out / "train.jsonl", train)
-    as_rows = [r for rec in train for r in to_training_rows(rec["messages"])]
+    as_rows, seen_rows = [], set()
+    for rec in train:  # one row per assistant turn; a multi-turn record also contains its own first turn, so drop exact repeats
+        for r in to_training_rows(rec["messages"]):
+            key = json.dumps([r["prompt"], r["completion"]], ensure_ascii=False, sort_keys=True)
+            if key not in seen_rows:
+                seen_rows.add(key)
+                as_rows.append(r)
     write_jsonl(out / "autoscientist.jsonl", as_rows)
     write_jsonl(out / "dev.jsonl", dev)
     write_jsonl(out / "rejected.jsonl", rejected)
